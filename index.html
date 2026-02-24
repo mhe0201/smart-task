@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Smart Task</title>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-tertiary: #f8f9fa;
+            --bg-hover: #f1f3f4;
+            --bg-active: #e8f0fe;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --border-color: #e0e0e0;
+            --accent-color: #1a73e8;
+            --accent-hover: #1557b0;
+            --accent-light: #d2e3fc;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-tertiary: #3a3a3a;
+            --bg-hover: #404040;
+            --bg-active: #2c4a6e;
+            --text-primary: #e8eaed;
+            --text-secondary: #9aa0a6;
+            --border-color: #3c4043;
+            --accent-color: #8ab4f8;
+            --accent-hover: #aecbfa;
+            --accent-light: #2c4a6e;
+        }
+
+        /* 글자 크기 설정 */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-secondary);
+            height: 100vh;
+            display: flex;
+            color: var(--text-primary);
+            font-size: 1em; /* 기본 크기 */
+            flex-direction: row;
+        }
+
+        /* 글자 크기 설정 - body에 적용 */
+        body[data-fontsize="small"] {
+            font-size: 0.93em;
+        }
+
+        body[data-fontsize="medium"] {
+            font-size: 1em;
+        }
+
+        body[data-fontsize="large"] {
+            font-size: 1.14em;
+        }
+
+        body[data-fontsize="xlarge"] {
+            font-size: 1.29em;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-primary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .app-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .app-title h1 {
+            font-size: 22px;
+            color: var(--accent-color);
+        }
+
+        .header-icons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 1.43em;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .add-folder-btn {
+            width: 100%;
+            padding: 10px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: background 0.2s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .add-folder-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .folders-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .folder-item {
+            padding: 12px 15px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.2s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .folder-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .folder-item.active {
+            background: var(--bg-active);
+            color: var(--accent-color);
+        }
+
+        .folder-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .folder-icon {
+            font-size: 1.29em;
+        }
+
+        .folder-name {
+            flex: 1;
+            font-size: 1em;
+        }
+
+        .task-count {
+            font-size: 0.86em;
+            color: var(--text-secondary);
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .folder-item.active .task-count {
+            background: var(--accent-light);
+            color: var(--accent-color);
+        }
+
+        .delete-folder-btn {
+            opacity: 1;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 5px;
+            font-size: 1.14em;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .delete-folder-btn:hover {
+            color: #d93025;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            margin: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .content-header {
+            padding: 25px 30px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .content-header h2 {
+            font-size: 1.71em;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .add-task-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .input-wrapper {
+            position: relative;
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .add-task-input {
+            width: 100%;
+            padding: 12px 50px 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.2s;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .mic-button {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            font-size: 1.29em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            z-index: 10;
+        }
+
+        .mic-button:hover {
+            background: var(--bg-hover);
+            color: var(--accent-color);
+        }
+
+        .mic-button.recording {
+            color: #d93025;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .perm-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.15);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+
+        .perm-status {
+            background: #d93025;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .perm-status.blink {
+            animation: blinkBadge 1.2s infinite;
+        }
+
+        @keyframes blinkBadge {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .add-task-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .add-task-submit {
+            padding: 12px 24px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: background 0.2s;
+            touch-action: manipulation;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            .add-task-form {
+                gap: 8px;
+            }
+            
+            .input-wrapper {
+                min-width: 200px;
+            }
+            
+            .add-task-submit {
+                padding: 12px 20px;
+                font-size: 0.93em;
+            }
+        }
+
+        .add-task-submit:hover {
+            background: var(--accent-hover);
+        }
+
+        .tasks-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 30px;
+        }
+
+        .tasks-section {
+            margin-bottom: 30px;
+        }
+
+        .tasks-section-title {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            padding-left: 5px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+            transition: all 0.2s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .task-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            margin-right: 15px;
+            margin-top: 2px;
+            cursor: pointer;
+            accent-color: var(--accent-color);
+            touch-action: manipulation;
+            flex-shrink: 0;
+        }
+
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-text {
+            font-size: 15px;
+            color: var(--text-primary);
+            word-wrap: break-word;
+        }
+
+        .task-details {
+            margin-top: 8px;
+            font-size: 0.93em;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .task-detail-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 5px;
+            margin-left: 10px;
+        }
+
+        .task-action-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 5px;
+            font-size: 1.29em;
+            border-radius: 4px;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            min-width: 32px;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task-action-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .delete-task-btn {
+            color: #d93025;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-state-text {
+            font-size: 1.14em;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            padding: 30px;
+            border-radius: 12px;
+            width: 400px;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 1.43em;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1em;
+            margin-bottom: 20px;
+            outline: none;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .modal-input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: background 0.2s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .modal-btn-cancel {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .modal-btn-cancel:hover {
+            background: var(--bg-hover);
+        }
+
+        .modal-btn-confirm {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .modal-btn-confirm:hover {
+            background: var(--accent-hover);
+        }
+
+        .info-section {
+            margin-bottom: 20px;
+        }
+
+        .info-label {
+            font-size: 1em;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.14em;
+            color: var(--accent-color);
+            word-break: break-all;
+        }
+
+        .qr-code {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .qr-code img {
+            max-width: 200px;
+            border-radius: 8px;
+        }
+
+        .setting-item {
+            margin-bottom: 20px;
+        }
+
+        .setting-label {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-color);
+        }
+
+        .radio-item label {
+            font-size: 1em;
+            color: var(--text-primary);
+        }
+
+        /* ===== 삼성 갤럭시 알람 스타일 리마인더 모달 ===== */
+        .reminder-modal {
+            width: 420px;
+            max-width: 90%;
+            padding: 0 !important;
+            overflow: hidden;
+            border-radius: 20px !important;
+        }
+
+        .reminder-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .reminder-back-btn {
+            background: none;
+            border: none;
+            font-size: 1.3em;
+            cursor: pointer;
+            color: var(--text-primary);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .reminder-done-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* 날짜 카드 */
+        .reminder-date-card {
+            background: var(--bg-secondary);
+            margin: 0 16px 4px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+        }
+
+        .reminder-date-display {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        /* 요일 섹션 */
+        .reminder-weekday-section {
+            padding: 12px 16px 20px;
+        }
+
+        .weekday-selector {
+            display: flex;
+            justify-content: space-between;
+            gap: 5px;
+        }
+
+        .weekday-btn {
+            flex: 1;
+            height: 44px;
+            border: 1.5px solid var(--border-color);
+            background: var(--bg-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            color: var(--text-primary);
+            transition: all 0.15s;
+        }
+
+        .weekday-btn:first-child { color: #e53935; border-color: #e5393560; }
+        .weekday-btn:last-child  { color: #1a73e8; border-color: #1a73e860; }
+
+        .weekday-btn.active {
+            color: white !important;
+            background: var(--accent-color) !important;
+            border-color: var(--accent-color) !important;
+        }
+        .weekday-btn:first-child.active { background: #e53935 !important; border-color: #e53935 !important; }
+        .weekday-btn:last-child.active  { background: #1a73e8 !important; border-color: #1a73e8 !important; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-label { font-size: 1em; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; display: block; }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 1em; background: var(--bg-primary); color: var(--text-primary); }
+
+        textarea.form-input {
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        /* ===== 삼성 갤럭시 스타일 드럼 피커 ===== */
+        .drum-picker-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 0 10px;
+            position: relative;
+            overflow: hidden;
+            height: 200px;
+            margin: 15px 0;
+        }
+
+        .drum-picker-wrapper::before,
+        .drum-picker-wrapper::after {
+            content: '';
+            position: absolute;
+            left: 0; right: 0;
+            height: 70px;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .drum-picker-wrapper::before {
+            top: 0;
+            background: linear-gradient(to bottom, var(--bg-secondary) 0%, transparent 100%);
+        }
+        .drum-picker-wrapper::after {
+            bottom: 0;
+            background: linear-gradient(to top, var(--bg-secondary) 0%, transparent 100%);
+        }
+
+        .drum-picker-highlight {
+            position: absolute;
+            top: 50%;
+            left: 10px; right: 10px;
+            transform: translateY(-50%);
+            height: 52px;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-hover);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .drum-column {
+            flex: 1;
+            height: 200px;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            position: relative;
+            z-index: 3;
+        }
+
+        .drum-column::-webkit-scrollbar {
+            display: none;
+        }
+
+        .drum-item {
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6em;
+            font-weight: 400;
+            color: var(--text-secondary);
+            scroll-snap-align: center;
+            cursor: pointer;
+            transition: font-size 0.15s, font-weight 0.15s, color 0.15s, background 0.2s;
+            user-select: none;
+        }
+
+        .drum-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .drum-item.selected {
+            font-size: 1.9em;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .drum-separator {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--text-primary);
+            padding: 0 4px;
+            z-index: 3;
+            line-height: 200px;
+        }
+
+        .drum-ampm-column {
+            min-width: 70px;
+            max-width: 70px;
+        }
+
+        /* ===== 상세정보 / 수정 모달 내 마이크 버튼 ===== */
+        .textarea-wrapper {
+            position: relative;
+        }
+
+        .textarea-mic-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--bg-hover);
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            font-size: 1.1em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            z-index: 2;
+        }
+
+        .textarea-mic-btn:hover {
+            background: var(--accent-light);
+            color: var(--accent-color);
+        }
+
+        .textarea-mic-btn.recording {
+            color: #d93025;
+            background: #fce8e6;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* ===== 수정 모달의 제목 인풋 mic ===== */
+        .input-mic-wrapper {
+            position: relative;
+        }
+        .input-mic-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            font-size: 1.1em;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 4px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .input-mic-btn:hover { color: var(--accent-color); }
+        .input-mic-btn.recording {
+            color: #d93025;
+            animation: pulse 1.5s infinite;
+        }
+
+        .permission-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+        }
+
+        .permission-modal.active {
+            display: flex;
+        }
+
+        .permission-content {
+            background: var(--bg-primary);
+            padding: 30px;
+            border-radius: 12px;
+            width: 400px;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .permission-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .permission-title {
+            font-size: 1.43em;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 15px;
+        }
+
+        .permission-message {
+            font-size: 1em;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .permission-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+                max-height: 40vh;
+            }
+
+            .main-content {
+                margin: 0;
+                border-radius: 0;
+                flex: 1;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+
+            .reminder-modal {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- 권한 요청 배너 -->
+    <div id="permissionBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:2000; background:#1a73e8; color:white; padding:10px 16px; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-weight:600; font-size:0.9em;">앱 권한이 필요합니다:</span>
+            <div class="perm-list" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+        <button onclick="dismissPermissionBanner()" style="background:rgba(255,255,255,0.2); border:none; color:white; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em; white-space:nowrap;">닫기</button>
+    </div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="app-title">
+                <h1>✓ Smart Task</h1>
+                <div class="header-icons">
+                    <button class="icon-btn" onclick="openInfoModal()" title="정보">ⓘ</button>
+                    <button class="icon-btn" onclick="openSettingsModal()" title="설정">⚙️</button>
+                </div>
+            </div>
+            <button class="add-folder-btn" onclick="openAddFolderModal()">+ 새 목록 만들기</button>
+        </div>
+        <div class="folders-list" id="foldersList"></div>
+    </div>
+
+    <div class="main-content">
+        <div class="content-header">
+            <h2 id="currentFolderName">목록을 선택하세요</h2>
+            <div class="add-task-form" id="addTaskForm" style="display: none;">
+                <div class="input-wrapper">
+                    <input type="text" class="add-task-input" id="taskInput" placeholder="할 일을 입력하세요">
+                    <button class="mic-button" id="micButton" onclick="toggleVoiceInput()" title="음성 입력">🎤</button>
+                </div>
+                <button class="add-task-submit" onclick="addTask()">추가</button>
+            </div>
+        </div>
+        <div class="tasks-list" id="tasksList">
+            <div class="empty-state">
+                <div class="empty-state-icon">📂</div>
+                <div class="empty-state-text">왼쪽에서 목록을 선택하거나 새로 만들어보세요</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 폴더 추가 모달 -->
+    <div class="modal" id="addFolderModal">
+        <div class="modal-content">
+            <div class="modal-header">새 목록 만들기</div>
+            <input type="text" class="modal-input" id="folderNameInput" placeholder="목록 이름을 입력하세요">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeAddFolderModal()">취소</button>
+                <button class="modal-btn modal-btn-confirm" onclick="createFolder()">만들기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 정보 모달 -->
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <div class="modal-header">개발자 정보</div>
+            <div class="info-section">
+                <div class="info-label">버전</div>
+                <div class="info-value">1.0.0</div>
+            </div>
+            <div class="info-section">
+                <div class="info-label">카카오톡 오픈 프로필</div>
+                <div class="info-value"><a href="https://open.kakao.com/o/sU6B7ahi" target="_blank" style="color: var(--accent-color); text-decoration: none;">https://open.kakao.com/o/sU6B7ahi</a></div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-confirm" onclick="closeInfoModal()">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 설정 모달 -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">설정</div>
+            <div class="setting-item">
+                <div class="setting-label">테마 설정</div>
+                <div class="radio-group">
+                    <div class="radio-item">
+                        <input type="radio" name="theme" value="system" id="themeSystem" checked>
+                        <label for="themeSystem">기기 설정 따르기 (기본)</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" name="theme" value="light" id="themeLight">
+                        <label for="themeLight">밝게</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" name="theme" value="dark" id="themeDark">
+                        <label for="themeDark">어둡게</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeSettingsModal()">취소</button>
+                <button class="modal-btn modal-btn-confirm" onclick="saveSettings()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 알림 설정 모달 (삼성 갤럭시 스타일) -->
+    <!-- 알림 설정 모달 (삼성 갤럭시 스타일) -->
+    <div class="modal" id="reminderModal">
+        <div class="modal-content reminder-modal">
+            <div class="reminder-header">
+                <button class="reminder-back-btn" onclick="closeReminderModal()">←</button>
+                <div></div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="reminder-cancel-btn" onclick="cancelReminder()" style="background: #d93025; color: white; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 1em;">예약 취소</button>
+                    <button class="reminder-done-btn" onclick="saveReminder()" style="white-space: nowrap; min-width: 60px;">완료</button>
+                </div>
+            </div>
+
+            <!-- 드럼 피커 (시간 선택) -->
+            <div class="drum-picker-wrapper" id="drumPickerWrapper">
+                <div class="drum-picker-highlight"></div>
+                <!-- 오전/오후 -->
+                <div class="drum-column drum-ampm-column" id="drumAmPm">
+                    <div style="height:74px"></div>
+                    <div class="drum-item" data-value="AM">오전</div>
+                    <div class="drum-item" data-value="PM">오후</div>
+                    <div style="height:74px"></div>
+                </div>
+                <div class="drum-separator" style="line-height:200px; padding:0 2px; font-size:1.8em; font-weight:700; z-index:3;">:</div>
+                <!-- 시 -->
+                <div class="drum-column" id="drumHour"></div>
+                <div class="drum-separator" style="line-height:200px; padding:0 2px; font-size:1.8em; font-weight:700; z-index:3;">:</div>
+                <!-- 분 -->
+                <div class="drum-column" id="drumMinute"></div>
+            </div>
+            <!-- hidden inputs -->
+            <input type="hidden" id="reminderAmPm" value="AM">
+            <input type="hidden" id="reminderHour" value="6">
+            <input type="hidden" id="reminderMinute" value="0">
+
+            <!-- 날짜 표시 (삼성 스타일 - 하단 카드) -->
+            <div class="reminder-date-card">
+                <div class="reminder-date-display" id="reminderDateDisplay">오늘</div>
+                <input type="date" class="form-input" id="reminderDate" style="margin-top:8px;">
+                <div id="reminderDateError" style="color:#d93025; font-size:0.85em; margin-top:6px; display:none;">⚠️ 이미 지나간 날짜/시간입니다. 다시 설정해주세요.</div>
+            </div>
+
+            <!-- 요일 선택 (삼성 스타일) -->
+            <div class="reminder-weekday-section">
+                <div class="weekday-selector">
+                    <button class="weekday-btn" data-day="일" onclick="toggleWeekday(this)">일</button>
+                    <button class="weekday-btn" data-day="월" onclick="toggleWeekday(this)">월</button>
+                    <button class="weekday-btn" data-day="화" onclick="toggleWeekday(this)">화</button>
+                    <button class="weekday-btn" data-day="수" onclick="toggleWeekday(this)">수</button>
+                    <button class="weekday-btn" data-day="목" onclick="toggleWeekday(this)">목</button>
+                    <button class="weekday-btn" data-day="금" onclick="toggleWeekday(this)">금</button>
+                    <button class="weekday-btn" data-day="토" onclick="toggleWeekday(this)">토</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 상세정보 모달 -->
+    <div class="modal" id="detailsModal">
+        <div class="modal-content">
+            <div class="modal-header">상세정보</div>
+            <div class="form-group">
+                <label class="form-label">메모</label>
+                <div class="textarea-wrapper">
+                    <textarea class="form-input" id="taskDetails" placeholder="상세 내용을 입력하세요" style="padding-right: 50px; padding-top: 10px;"></textarea>
+                    <button class="textarea-mic-btn" id="detailsMicBtn" onclick="toggleVoiceInputTarget('taskDetails', 'detailsMicBtn')" title="음성 입력">🎤</button>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeDetailsModal()">취소</button>
+                <button class="modal-btn modal-btn-confirm" onclick="saveDetails()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 할 일 수정 모달 -->
+    <div class="modal" id="editTaskModal">
+        <div class="modal-content">
+            <div class="modal-header">할 일 수정</div>
+            <div class="form-group">
+                <label class="form-label">내용</label>
+                <div class="input-mic-wrapper">
+                    <input type="text" class="modal-input" id="editTaskInput" placeholder="수정할 내용을 입력하세요" style="padding-right: 44px; margin-bottom: 0;">
+                    <button class="input-mic-btn" id="editMicBtn" onclick="toggleVoiceInputTarget('editTaskInput', 'editMicBtn')" title="음성 입력">🎤</button>
+                </div>
+            </div>
+            <div class="modal-buttons" style="margin-top: 20px;">
+                <button class="modal-btn modal-btn-cancel" onclick="closeEditTaskModal()">취소</button>
+                <button class="modal-btn modal-btn-confirm" onclick="saveEditTask()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 권한 안내 모달 -->
+    <div class="permission-modal" id="permissionModal">
+        <div class="permission-content">
+            <div class="permission-icon">🎤</div>
+            <div class="permission-title">마이크 권한이 필요합니다</div>
+            <div class="permission-message">
+                음성으로 할 일을 입력하려면 마이크 권한이 필요합니다.<br>
+                아래 버튼을 눌러 권한을 허용해주세요.
+            </div>
+            <div class="permission-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closePermissionModal()">취소</button>
+                <button class="modal-btn modal-btn-confirm" onclick="openBrowserSettings()">권한 허용하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 브라우저 권한 상세 안내 모달 -->
+    <div class="permission-modal" id="permissionGuideModal" style="z-index:1002;">
+        <div class="permission-content">
+            <div class="permission-icon">🔒</div>
+            <div class="permission-title">마이크 권한 허용 방법</div>
+            <div class="permission-message" style="text-align:left;">
+                <strong>Android 앱:</strong><br>
+                설정 → 앱 → Smart Task → 권한 → 마이크 켜기<br><br>
+                <strong>브라우저:</strong><br>
+                주소창 왼쪽 🔒 아이콘 → 마이크 → 허용
+            </div>
+            <div class="permission-buttons">
+                <button class="modal-btn modal-btn-confirm" onclick="closePermissionGuideModal()">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let folders = [];
+        let currentFolderId = null;
+        let currentEditingTask = null;
+        let recognition = null;
+        let isRecording = false;
+        let settings = {
+            theme: 'system',
+            fontSize: 'medium'
+        };
+
+        // 로컬 스토리지에서 데이터 로드
+        function loadData() {
+            const saved = localStorage.getItem('taskManagerData');
+            if (saved) {
+                folders = JSON.parse(saved);
+            } else {
+                folders = [
+                    { id: Date.now(), name: '개인', tasks: [] },
+                    { id: Date.now() + 1, name: '업무', tasks: [] }
+                ];
+                saveData();
+            }
+
+            const savedSettings = localStorage.getItem('appSettings');
+            if (savedSettings) {
+                settings = JSON.parse(savedSettings);
+                applyTheme();
+                applyFontSize();
+            } else {
+                applyFontSize(); // 기본값 적용
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('taskManagerData', JSON.stringify(folders));
+        }
+
+        function saveSettings() {
+            const theme = document.querySelector('input[name="theme"]:checked').value;
+            settings.theme = theme;
+            localStorage.setItem('appSettings', JSON.stringify(settings));
+            applyTheme();
+            closeSettingsModal();
+        }
+
+        function applyTheme() {
+            const theme = settings.theme;
+            if (theme === 'system') {
+                const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            } else {
+                document.body.setAttribute('data-theme', theme);
+            }
+        }
+
+        function applyFontSize() {
+            document.body.setAttribute('data-fontsize', settings.fontSize);
+        }
+
+        // 폴더 관리
+        function renderFolders() {
+            const foldersList = document.getElementById('foldersList');
+            foldersList.innerHTML = '';
+
+            folders.forEach(folder => {
+                const folderItem = document.createElement('div');
+                folderItem.className = `folder-item ${currentFolderId === folder.id ? 'active' : ''}`;
+                
+                const folderInfo = document.createElement('div');
+                folderInfo.className = 'folder-info';
+                folderInfo.innerHTML = `
+                    <span class="folder-icon">📁</span>
+                    <span class="folder-name">${folder.name}</span>
+                    <span class="task-count">${folder.tasks.length}</span>
+                `;
+                folderInfo.addEventListener('click', () => selectFolder(folder.id));
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-folder-btn';
+                deleteBtn.innerHTML = '🗑️';
+                deleteBtn.title = '삭제';
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteFolder(folder.id);
+                });
+                
+                folderItem.appendChild(folderInfo);
+                folderItem.appendChild(deleteBtn);
+                foldersList.appendChild(folderItem);
+            });
+        }
+
+        function selectFolder(folderId) {
+            currentFolderId = folderId;
+            const folder = folders.find(f => f.id === folderId);
+            
+            document.getElementById('currentFolderName').textContent = folder.name;
+            document.getElementById('addTaskForm').style.display = 'flex';
+            
+            renderFolders();
+            renderTasks();
+        }
+
+        function openAddFolderModal() {
+            document.getElementById('addFolderModal').classList.add('active');
+            document.getElementById('folderNameInput').value = '';
+            document.getElementById('folderNameInput').focus();
+        }
+
+        function closeAddFolderModal() {
+            document.getElementById('addFolderModal').classList.remove('active');
+        }
+
+        function createFolder() {
+            const input = document.getElementById('folderNameInput');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('목록 이름을 입력하세요');
+                return;
+            }
+
+            const newFolder = {
+                id: Date.now(),
+                name: name,
+                tasks: []
+            };
+
+            folders.push(newFolder);
+            saveData();
+            renderFolders();
+            closeAddFolderModal();
+            selectFolder(newFolder.id);
+        }
+
+        function deleteFolder(folderId) {
+            if (!confirm('이 목록을 삭제하시겠습니까?')) {
+                return;
+            }
+
+            folders = folders.filter(f => f.id !== folderId);
+            
+            if (currentFolderId === folderId) {
+                currentFolderId = null;
+                document.getElementById('currentFolderName').textContent = '목록을 선택하세요';
+                document.getElementById('addTaskForm').style.display = 'none';
+                document.getElementById('tasksList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📂</div>
+                        <div class="empty-state-text">왼쪽에서 목록을 선택하거나 새로 만들어보세요</div>
+                    </div>
+                `;
+            }
+
+            saveData();
+            renderFolders();
+        }
+
+        // 할 일 관리
+        function renderTasks() {
+            const tasksList = document.getElementById('tasksList');
+            const folder = folders.find(f => f.id === currentFolderId);
+
+            if (!folder || folder.tasks.length === 0) {
+                tasksList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✅</div>
+                        <div class="empty-state-text">할 일을 추가해보세요</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const incompleteTasks = folder.tasks.filter(t => !t.completed);
+            const completedTasks = folder.tasks.filter(t => t.completed);
+
+            tasksList.innerHTML = '';
+
+            if (incompleteTasks.length > 0) {
+                const incompleteSection = document.createElement('div');
+                incompleteSection.className = 'tasks-section';
+                incompleteSection.innerHTML = '<div class="tasks-section-title">할 일</div>';
+                
+                incompleteTasks.forEach(task => {
+                    incompleteSection.appendChild(createTaskElement(task));
+                });
+                
+                tasksList.appendChild(incompleteSection);
+            }
+
+            if (completedTasks.length > 0) {
+                const completedSection = document.createElement('div');
+                completedSection.className = 'tasks-section';
+                completedSection.innerHTML = '<div class="tasks-section-title">완료됨</div>';
+                
+                completedTasks.forEach(task => {
+                    completedSection.appendChild(createTaskElement(task));
+                });
+                
+                tasksList.appendChild(completedSection);
+            }
+        }
+
+        function createTaskElement(task) {
+            const taskItem = document.createElement('div');
+            taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'task-checkbox';
+            checkbox.checked = task.completed;
+            checkbox.addEventListener('change', () => toggleTask(task.id));
+            
+            const taskContent = document.createElement('div');
+            taskContent.className = 'task-content';
+            
+            const taskText = document.createElement('div');
+            taskText.className = 'task-text';
+            taskText.textContent = task.text;
+            taskContent.appendChild(taskText);
+
+            // 알림 및 상세정보 표시
+            if (task.reminder || task.details) {
+                const taskDetails = document.createElement('div');
+                taskDetails.className = 'task-details';
+                
+                if (task.reminder) {
+                    const reminderInfo = document.createElement('div');
+                    reminderInfo.className = 'task-detail-item';
+                    reminderInfo.innerHTML = `🔔 ${formatReminder(task.reminder)}`;
+                    taskDetails.appendChild(reminderInfo);
+                }
+                
+                if (task.details) {
+                    const detailsInfo = document.createElement('div');
+                    detailsInfo.className = 'task-detail-item';
+                    detailsInfo.innerHTML = `📝 ${task.details}`;
+                    detailsInfo.style.maxWidth = '100%';
+                    detailsInfo.style.wordBreak = 'break-word';
+                    taskDetails.appendChild(detailsInfo);
+                }
+                
+                taskContent.appendChild(taskDetails);
+            }
+            
+            const actions = document.createElement('div');
+            actions.className = 'task-actions';
+            
+            const reminderBtn = document.createElement('button');
+            reminderBtn.className = 'task-action-btn';
+            reminderBtn.innerHTML = '🔔';
+            reminderBtn.title = '알림';
+            reminderBtn.addEventListener('click', () => openReminderModal(task.id));
+            
+            const editBtn = document.createElement('button');
+            editBtn.className = 'task-action-btn';
+            editBtn.innerHTML = '✏️';
+            editBtn.title = '수정';
+            editBtn.addEventListener('click', () => openEditTaskModal(task.id));
+            
+            const detailsBtn = document.createElement('button');
+            detailsBtn.className = 'task-action-btn';
+            detailsBtn.innerHTML = '☰';
+            detailsBtn.title = '상세정보';
+            detailsBtn.addEventListener('click', () => openDetailsModal(task.id));
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'task-action-btn delete-task-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.addEventListener('click', () => deleteTask(task.id));
+            
+            actions.appendChild(reminderBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(detailsBtn);
+            actions.appendChild(deleteBtn);
+            
+            taskItem.appendChild(checkbox);
+            taskItem.appendChild(taskContent);
+            taskItem.appendChild(actions);
+            
+            return taskItem;
+        }
+
+        function formatReminder(reminder) {
+            if (!reminder) return '';
+            let text = '';
+            if (reminder.date) {
+                const [y, m, d] = reminder.date.split('-').map(Number);
+                const date = new Date(y, m - 1, d);
+                const days = ['일','월','화','수','목','금','토'];
+                text += `${m}월 ${d}일 (${days[date.getDay()]})`;
+            }
+            if (reminder.time) {
+                text += ' ' + reminder.time;
+            }
+            if (reminder.weekdays && reminder.weekdays.length > 0) {
+                text += ' · 매주 ' + reminder.weekdays.join(' ');
+            }
+            return text;
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+
+            if (!text) {
+                return;
+            }
+
+            const folder = folders.find(f => f.id === currentFolderId);
+            const newTask = {
+                id: Date.now(),
+                text: text,
+                completed: false,
+                reminder: null,
+                details: null
+            };
+
+            folder.tasks.push(newTask);
+            input.value = '';
+            
+            saveData();
+            renderFolders();
+            renderTasks();
+        }
+
+        function toggleTask(taskId) {
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === taskId);
+            task.completed = !task.completed;
+
+            saveData();
+            renderTasks();
+        }
+
+        function deleteTask(taskId) {
+            const folder = folders.find(f => f.id === currentFolderId);
+            folder.tasks = folder.tasks.filter(t => t.id !== taskId);
+
+            saveData();
+            renderFolders();
+            renderTasks();
+        }
+
+        // 모달 관리
+        function openInfoModal() {
+            document.getElementById('infoModal').classList.add('active');
+        }
+
+        function closeInfoModal() {
+            document.getElementById('infoModal').classList.remove('active');
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settingsModal').classList.add('active');
+            document.getElementById(`theme${settings.theme.charAt(0).toUpperCase() + settings.theme.slice(1)}`).checked = true;
+            document.getElementById(`font${settings.fontSize.charAt(0).toUpperCase() + settings.fontSize.slice(1)}`).checked = true;
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        // ===== 알림 모달 (삼성 갤럭시 스타일) =====
+        function updateReminderDateDisplay() {
+            const dateInput = document.getElementById('reminderDate');
+            const display = document.getElementById('reminderDateDisplay');
+            const errorEl = document.getElementById('reminderDateError');
+            if (!dateInput.value) { display.textContent = '날짜 선택'; return; }
+
+            const today = new Date(); today.setHours(0,0,0,0);
+            // UTC 오차 방지: 로컬 시간 기준으로 파싱
+            const [y, m, d] = dateInput.value.split('-').map(Number);
+            const selected = new Date(y, m - 1, d, 0, 0, 0, 0);
+
+            const diff = Math.round((selected - today) / 86400000);
+            const days = ['일','월','화','수','목','금','토'];
+            const dayName = days[selected.getDay()];
+
+            let label = '';
+            if (diff === 0) label = `오늘 - ${m}월 ${d}일 (${dayName})`;
+            else if (diff === 1) label = `내일 - ${m}월 ${d}일 (${dayName})`;
+            else if (diff < 0) label = `${m}월 ${d}일 (${dayName})`;
+            else label = `${m}월 ${d}일 (${dayName})`;
+
+            display.textContent = label;
+
+            // 날짜 자체가 과거면 빨간색 (시간은 isPastDateTime에서 최종 판단)
+            if (diff < 0) {
+                display.style.color = '#d93025';
+                errorEl.style.display = 'block';
+            } else {
+                display.style.color = '';
+                errorEl.style.display = 'none';
+            }
+        }
+
+        function isPastDateTime() {
+            const dateVal = document.getElementById('reminderDate').value;
+            if (!dateVal) return false;
+            const ampm = document.getElementById('reminderAmPm').value;
+            let hour = parseInt(document.getElementById('reminderHour').value);
+            const minute = parseInt(document.getElementById('reminderMinute').value);
+
+            // 12시간 -> 24시간 변환
+            if (ampm === 'AM') {
+                if (hour === 12) hour = 0;
+            } else {
+                if (hour !== 12) hour += 12;
+            }
+
+            // UTC 오차 방지: Date 생성자에 개별 숫자로 넘겨 로컬 시간 기준으로 파싱
+            const [y, m, d] = dateVal.split('-').map(Number);
+            const selected = new Date(y, m - 1, d, hour, minute, 0, 0);
+            return selected < new Date();
+        }
+
+        function openReminderModal(taskId) {
+            currentEditingTask = taskId;
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === taskId);
+
+            const today = new Date().toISOString().split('T')[0];
+
+            if (task.reminder) {
+                document.getElementById('reminderDate').value = task.reminder.date || today;
+                let ampm = 'AM', hour = '6', minute = '0';
+                if (task.reminder.time) {
+                    const [a, time] = task.reminder.time.split(' ');
+                    const [h, m] = time.split(':');
+                    ampm = a; hour = parseInt(h).toString(); minute = parseInt(m).toString();
+                }
+                document.getElementById('reminderAmPm').value = ampm;
+                document.getElementById('reminderHour').value = hour;
+                document.getElementById('reminderMinute').value = minute;
+                setTimeout(() => setDrumPickerValue(ampm, hour, minute), 50);
+
+                // 요일 복원
+                document.querySelectorAll('.weekday-btn').forEach(btn => btn.classList.remove('active'));
+                if (task.reminder.weekdays) {
+                    task.reminder.weekdays.forEach(day => {
+                        const btn = document.querySelector(`.weekday-btn[data-day="${day}"]`);
+                        if (btn) btn.classList.add('active');
+                    });
+                }
+            } else {
+                document.getElementById('reminderDate').value = today;
+                setTimeout(() => setDrumPickerValue('AM', '6', '0'), 50);
+                document.querySelectorAll('.weekday-btn').forEach(btn => btn.classList.remove('active'));
+            }
+
+            updateReminderDateDisplay();
+            document.getElementById('reminderDate').addEventListener('change', updateReminderDateDisplay);
+            document.getElementById('reminderModal').classList.add('active');
+        }
+
+        function closeReminderModal() {
+            document.getElementById('reminderModal').classList.remove('active');
+            currentEditingTask = null;
+            document.getElementById('reminderDateError').style.display = 'none';
+            document.querySelectorAll('.weekday-btn').forEach(btn => btn.classList.remove('active'));
+        }
+
+        function saveReminder() {
+            // 지나간 날짜/시간 검증
+            if (isPastDateTime()) {
+                document.getElementById('reminderDateError').style.display = 'block';
+                document.getElementById('reminderDateDisplay').style.color = '#d93025';
+                // 살짝 흔들림 효과
+                const card = document.querySelector('.reminder-date-card');
+                card.style.transition = 'transform 0.1s';
+                card.style.transform = 'translateX(-6px)';
+                setTimeout(() => { card.style.transform = 'translateX(6px)'; }, 100);
+                setTimeout(() => { card.style.transform = 'translateX(-4px)'; }, 200);
+                setTimeout(() => { card.style.transform = 'translateX(0)'; }, 300);
+                return;
+            }
+
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === currentEditingTask);
+
+            const date = document.getElementById('reminderDate').value;
+            const ampm = document.getElementById('reminderAmPm').value;
+            const hour = document.getElementById('reminderHour').value;
+            const minute = document.getElementById('reminderMinute').value;
+
+            const weekdays = Array.from(document.querySelectorAll('.weekday-btn.active')).map(btn => btn.dataset.day);
+
+            task.reminder = {
+                date: date,
+                time: `${ampm} ${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`,
+                weekdays: weekdays
+            };
+
+            saveData();
+            renderTasks();
+            closeReminderModal();
+        }
+
+        function toggleWeekday(btn) {
+            btn.classList.toggle('active');
+        }
+
+        // 상세정보 모달
+        function openDetailsModal(taskId) {
+            currentEditingTask = taskId;
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === taskId);
+            
+            document.getElementById('taskDetails').value = task.details || '';
+            document.getElementById('detailsModal').classList.add('active');
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').classList.remove('active');
+            currentEditingTask = null;
+        }
+
+        function saveDetails() {
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === currentEditingTask);
+            
+            task.details = document.getElementById('taskDetails').value;
+            saveData();
+            renderTasks();
+            closeDetailsModal();
+        }
+
+        // 할 일 수정 모달
+        function openEditTaskModal(taskId) {
+            currentEditingTask = taskId;
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === taskId);
+            document.getElementById('editTaskInput').value = task.text;
+            document.getElementById('editTaskModal').classList.add('active');
+            setTimeout(() => document.getElementById('editTaskInput').focus(), 100);
+        }
+
+        function closeEditTaskModal() {
+            document.getElementById('editTaskModal').classList.remove('active');
+            currentEditingTask = null;
+        }
+
+        function saveEditTask() {
+            const newText = document.getElementById('editTaskInput').value.trim();
+            if (!newText) { alert('내용을 입력하세요'); return; }
+            const folder = folders.find(f => f.id === currentFolderId);
+            const task = folder.tasks.find(t => t.id === currentEditingTask);
+            task.text = newText;
+            saveData();
+            renderTasks();
+            closeEditTaskModal();
+        }
+
+        // ===== 드럼 피커 초기화 =====
+        function initDrumPicker() {
+            // 시 (1~12)
+            const hourCol = document.getElementById('drumHour');
+            hourCol.innerHTML = '<div style="height:74px"></div>';
+            for (let h = 1; h <= 12; h++) {
+                const el = document.createElement('div');
+                el.className = 'drum-item';
+                el.dataset.value = h;
+                el.textContent = String(h).padStart(2, '0');
+                hourCol.appendChild(el);
+            }
+            hourCol.innerHTML += '<div style="height:74px"></div>';
+
+            // 분 (0~59, 5분 단위)
+            const minCol = document.getElementById('drumMinute');
+            minCol.innerHTML = '<div style="height:74px"></div>';
+            for (let m = 0; m < 60; m++) {
+                const el = document.createElement('div');
+                el.className = 'drum-item';
+                el.dataset.value = m;
+                el.textContent = String(m).padStart(2, '0');
+                minCol.appendChild(el);
+            }
+            minCol.innerHTML += '<div style="height:74px"></div>';
+
+            // 스크롤 이벤트로 선택 강조
+            setupDrumColumn(document.getElementById('drumAmPm'), 'reminderAmPm');
+            setupDrumColumn(document.getElementById('drumHour'), 'reminderHour');
+            setupDrumColumn(document.getElementById('drumMinute'), 'reminderMinute');
+        }
+
+        function setupDrumColumn(col, hiddenId) {
+            const ITEM_H = 52;
+            let scrollTimeout;
+
+            function updateSelected() {
+                const scrollTop = col.scrollTop;
+                const idx = Math.round(scrollTop / ITEM_H);
+                const items = col.querySelectorAll('.drum-item');
+                items.forEach((item, i) => {
+                    item.classList.toggle('selected', i === idx);
+                });
+                const selected = items[idx];
+                if (selected && hiddenId) {
+                    document.getElementById(hiddenId).value = selected.dataset.value;
+                }
+                // 시간 변경 시 에러 메시지 재검증
+                if (document.getElementById('reminderDateError')) {
+                    const errorEl = document.getElementById('reminderDateError');
+                    if (errorEl.style.display !== 'none') {
+                        if (!isPastDateTime()) {
+                            errorEl.style.display = 'none';
+                            document.getElementById('reminderDateDisplay').style.color = '';
+                        }
+                    }
+                }
+            }
+
+            col.addEventListener('scroll', () => {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                    const ITEM_H = 52;
+                    const idx = Math.round(col.scrollTop / ITEM_H);
+                    col.scrollTo({ top: idx * ITEM_H, behavior: 'smooth' });
+                    updateSelected();
+                }, 80);
+                updateSelected();
+            });
+
+            // 터치(클릭)로도 선택 가능하게
+            const items = col.querySelectorAll('.drum-item');
+            items.forEach((item, index) => {
+                item.addEventListener('click', () => {
+                    col.scrollTo({ top: index * ITEM_H, behavior: 'smooth' });
+                    updateSelected();
+                });
+            });
+        }
+
+        function setDrumPickerValue(ampm, hour, minute) {
+            const ITEM_H = 52;
+
+            // o전/오후
+            const ampmCol = document.getElementById('drumAmPm');
+            const ampmItems = ampmCol.querySelectorAll('.drum-item');
+            let ampmIdx = ampm === 'PM' ? 1 : 0;
+            ampmCol.scrollTop = ampmIdx * ITEM_H;
+            ampmItems.forEach((it, i) => it.classList.toggle('selected', i === ampmIdx));
+
+            // 시
+            const hourCol = document.getElementById('drumHour');
+            const hourIdx = (parseInt(hour) - 1);
+            hourCol.scrollTop = hourIdx * ITEM_H;
+            hourCol.querySelectorAll('.drum-item').forEach((it, i) => it.classList.toggle('selected', i === hourIdx));
+
+            // 분
+            const minCol = document.getElementById('drumMinute');
+            const minIdx = parseInt(minute);
+            minCol.scrollTop = minIdx * ITEM_H;
+            minCol.querySelectorAll('.drum-item').forEach((it, i) => it.classList.toggle('selected', i === minIdx));
+        }
+
+        function handleEndOptionChange() {
+            const endOption = document.querySelector('input[name="endOption"]:checked').value;
+            
+            document.getElementById('endDateInput').style.display = endOption === 'date' ? 'flex' : 'none';
+            document.getElementById('endCountInput').style.display = endOption === 'count' ? 'flex' : 'none';
+        }
+
+        // 알람 취소 함수
+        function cancelReminder() {
+            if (confirm('알림을 취소하시겠습니까?')) {
+                const folder = folders.find(f => f.id === currentFolderId);
+                const task = folder.tasks.find(t => t.id === currentEditingTask);
+                
+                task.reminder = null;
+                saveData();
+                renderTasks();
+                closeReminderModal();
+            }
+        }
+
+        // 음성 인식 초기화
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'ko-KR';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    if (activeVoiceTargetId) {
+                        const el = document.getElementById(activeVoiceTargetId);
+                        if (el) el.value = (el.value ? el.value + ' ' : '') + transcript;
+                    } else {
+                        const taskInput = document.getElementById('taskInput');
+                        taskInput.value = transcript;
+                    }
+                    stopRecording();
+                };
+
+                recognition.onerror = function(event) {
+                    console.error('음성 인식 오류:', event.error);
+                    if (event.error === 'not-allowed') {
+                        showPermissionModal();
+                    }
+                    stopRecording();
+                };
+
+                recognition.onend = function() {
+                    stopRecording();
+                };
+            }
+        }
+
+        let activeVoiceTargetId = null;
+        let activeVoiceBtnId = null;
+
+        // 특정 입력 대상으로 음성 입력 토글
+        function toggleVoiceInputTarget(inputId, btnId) {
+            if (!recognition) initSpeechRecognition();
+            if (!recognition) { alert('이 브라우저는 음성 인식을 지원하지 않습니다.'); return; }
+
+            if (isRecording && activeVoiceTargetId === inputId) {
+                stopRecording();
+            } else {
+                if (isRecording) stopRecording();
+                activeVoiceTargetId = inputId;
+                activeVoiceBtnId = btnId;
+                startRecordingTarget(btnId);
+            }
+        }
+
+        function startRecordingTarget(btnId) {
+            try {
+                recognition.start();
+                isRecording = true;
+                const btn = document.getElementById(btnId);
+                if (btn) { btn.classList.add('recording'); btn.title = '녹음 중... 클릭하여 중지'; }
+            } catch (error) { console.error('녹음 시작 오류:', error); }
+        }
+
+        // 음성 입력 토글 (기존 - taskInput 대상)
+        function toggleVoiceInput() {
+            if (!recognition) initSpeechRecognition();
+            if (!recognition) { alert('이 브라우저는 음성 인식을 지원하지 않습니다.'); return; }
+            if (isRecording) { stopRecording(); } else {
+                activeVoiceTargetId = null;
+                activeVoiceBtnId = 'micButton';
+                startRecording();
+            }
+        }
+
+        // 녹음 시작
+        function startRecording() {
+            try {
+                recognition.start();
+                isRecording = true;
+                const micButton = document.getElementById('micButton');
+                if (micButton) { micButton.classList.add('recording'); micButton.title = '녹음 중... 클릭하여 중지'; }
+            } catch (error) { console.error('녹음 시작 오류:', error); }
+        }
+
+        // 녹음 중지
+        function stopRecording() {
+            if (recognition && isRecording) {
+                try { recognition.stop(); } catch (error) { console.error('녹음 중지 오류:', error); }
+            }
+            isRecording = false;
+            // 기본 mic
+            const micButton = document.getElementById('micButton');
+            if (micButton) { micButton.classList.remove('recording'); micButton.title = '음성 입력'; }
+            // 타겟 mic
+            if (activeVoiceBtnId) {
+                const btn = document.getElementById(activeVoiceBtnId);
+                if (btn) { btn.classList.remove('recording'); btn.title = '음성 입력'; }
+            }
+            activeVoiceTargetId = null;
+            activeVoiceBtnId = null;
+        }
+
+        // 권한 모달 열기
+        function showPermissionModal() {
+            document.getElementById('permissionModal').classList.add('active');
+        }
+
+        // 권한 모달 닫기
+        function closePermissionModal() {
+            document.getElementById('permissionModal').classList.remove('active');
+        }
+
+        // 앱 권한 설정으로 이동
+        function openBrowserSettings() {
+            closePermissionModal();
+            // Cordova/앱 환경
+            if (window.cordova && window.cordova.plugins && window.cordova.plugins.settings) {
+                window.cordova.plugins.settings.open("application_details",
+                    function() { console.log('설정 화면 열기 성공'); },
+                    function() { console.log('설정 화면을 열 수 없습니다.'); }
+                );
+            } else if (window.AndroidBridge && window.AndroidBridge.openAppSettings) {
+                // 안드로이드 WebView 브릿지
+                window.AndroidBridge.openAppSettings();
+            } else {
+                // 웹 브라우저 환경: navigator.permissions API로 마이크 권한 재요청
+                navigator.mediaDevices.getUserMedia({ audio: true })
+                    .then(stream => {
+                        stream.getTracks().forEach(t => t.stop());
+                        // 권한 허용됨 - 다시 음성 입력 초기화
+                        initSpeechRecognition();
+                    })
+                    .catch(() => {
+                        showNativePermissionGuide();
+                    });
+            }
+        }
+
+        // 브라우저 자체 권한 안내 (마지막 수단)
+        function showNativePermissionGuide() {
+            const guide = document.getElementById('permissionGuideModal');
+            if (guide) guide.classList.add('active');
+        }
+
+        function closePermissionGuideModal() {
+            const guide = document.getElementById('permissionGuideModal');
+            if (guide) guide.classList.remove('active');
+        }
+
+        // 이벤트 리스너
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderFolders();
+            initSpeechRecognition();
+            initDrumPicker();
+            requestAppPermissions(); // 앱 시작 시 권한 요청
+
+            document.getElementById('taskInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addTask();
+            });
+
+            document.getElementById('editTaskInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') saveEditTask();
+            });
+
+            document.getElementById('folderNameInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') createFolder();
+            });
+
+            // 종료 옵션 변경 감지
+            document.querySelectorAll('input[name="endOption"]').forEach(radio => {
+                radio.addEventListener('change', handleEndOptionChange);
+            });
+
+            // 테마 시스템 설정 감지
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+                if (settings.theme === 'system') applyTheme();
+            });
+        });
+
+        // 앱 시작 시 필요한 권한들을 확인하고 요청
+        async function requestAppPermissions() {
+            const permissionsNeeded = [];
+
+            // 마이크 권한 확인
+            if (navigator.permissions) {
+                try {
+                    const micStatus = await navigator.permissions.query({ name: 'microphone' });
+                    if (micStatus.state === 'denied') {
+                        permissionsNeeded.push('microphone');
+                    } else if (micStatus.state === 'prompt') {
+                        permissionsNeeded.push('microphone');
+                    }
+                    micStatus.onchange = () => {
+                        if (micStatus.state === 'granted') {
+                            hideMicPermissionBadge();
+                            initSpeechRecognition();
+                        } else {
+                            showMicPermissionBadge();
+                        }
+                    };
+                } catch(e) {}
+            }
+
+            // 알림 권한 확인
+            if ('Notification' in window) {
+                if (Notification.permission === 'default') {
+                    permissionsNeeded.push('notification');
+                } else if (Notification.permission === 'denied') {
+                    permissionsNeeded.push('notification');
+                }
+            }
+
+            if (permissionsNeeded.length > 0) {
+                showPermissionRequestBanner(permissionsNeeded);
+            }
+        }
+
+        let permissionBannerDismissed = false;
+
+        function showPermissionRequestBanner(permissions) {
+            if (permissionBannerDismissed) return;
+            const banner = document.getElementById('permissionBanner');
+            if (!banner) return;
+
+            const hasMic = permissions.includes('microphone');
+            const hasNotif = permissions.includes('notification');
+
+            let items = '';
+            if (hasMic) items += `<div class="perm-item" id="permMicItem">🎤 마이크 <span class="perm-status blink">허용 필요</span></div>`;
+            if (hasNotif) items += `<div class="perm-item" id="permNotifItem">🔔 알림 <span class="perm-status blink">허용 필요</span></div>`;
+
+            banner.querySelector('.perm-list').innerHTML = items;
+            banner.style.display = 'flex';
+
+            // 마이크 항목 클릭 시 권한 요청
+            const micItem = document.getElementById('permMicItem');
+            if (micItem) {
+                micItem.style.cursor = 'pointer';
+                micItem.addEventListener('click', () => {
+                    navigator.mediaDevices.getUserMedia({ audio: true })
+                        .then(stream => {
+                            stream.getTracks().forEach(t => t.stop());
+                            initSpeechRecognition();
+                            hideMicPermissionBadge();
+                        })
+                        .catch(() => showNativePermissionGuide());
+                });
+            }
+
+            // 알림 항목 클릭 시 권한 요청
+            const notifItem = document.getElementById('permNotifItem');
+            if (notifItem) {
+                notifItem.style.cursor = 'pointer';
+                notifItem.addEventListener('click', () => {
+                    Notification.requestPermission().then(result => {
+                        if (result === 'granted') {
+                            notifItem.querySelector('.perm-status').textContent = '✓ 허용됨';
+                            notifItem.querySelector('.perm-status').classList.remove('blink');
+                            notifItem.querySelector('.perm-status').style.background = '#34a853';
+                        }
+                    });
+                });
+            }
+        }
+
+        function hideMicPermissionBadge() {
+            const micItem = document.getElementById('permMicItem');
+            if (micItem) {
+                micItem.querySelector('.perm-status').textContent = '✓ 허용됨';
+                micItem.querySelector('.perm-status').classList.remove('blink');
+                micItem.querySelector('.perm-status').style.background = '#34a853';
+            }
+        }
+
+        function showMicPermissionBadge() {
+            const micItem = document.getElementById('permMicItem');
+            if (micItem) {
+                micItem.querySelector('.perm-status').textContent = '허용 필요';
+                micItem.querySelector('.perm-status').classList.add('blink');
+                micItem.querySelector('.perm-status').style.background = '#d93025';
+            }
+        }
+
+        function dismissPermissionBanner() {
+            permissionBannerDismissed = true;
+            document.getElementById('permissionBanner').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
